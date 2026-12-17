@@ -1,6 +1,4 @@
-use std::process;
-
-use sysinfo::{self, Disks};
+use sysinfo::Disks;
 
 pub async fn init() -> sysinfo::System {
     let mut sys = sysinfo::System::new_all();
@@ -14,7 +12,6 @@ pub async fn init() -> sysinfo::System {
 
 #[derive(serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "lowercase")]
-
 pub enum Kind {
     System,
     Process,
@@ -36,10 +33,11 @@ impl System {
     pub fn generate() -> Self {
         Self {
             name: sysinfo::System::name().unwrap_or_else(|| "Unknown".to_string()),
-            kernel_version: sysinfo::System::kernel_version().unwrap_or_else(|| "Unknown".to_string()),
+            kernel_version: sysinfo::System::kernel_version()
+                .unwrap_or_else(|| "Unknown".to_string()),
             os_version: sysinfo::System::os_version().unwrap_or_else(|| "Unknown".to_string()),
             host_name: sysinfo::System::host_name().unwrap_or_else(|| "Unknown".to_string()),
-            uptime: sysinfo::System::uptime()
+            uptime: sysinfo::System::uptime(),
         }
     }
 }
@@ -54,22 +52,17 @@ pub struct Process {
 }
 
 impl Process {
-    pub fn generate(sys: &mut sysinfo::System) -> Vec<Self> {
-        sys.processes().iter().map(|(pid, process)| {
-            let pid = pid.as_u32();
-            let name = process.name().to_string_lossy().into_owned();
-            let memory = process.memory();
-            let cpu_usage = process.cpu_usage();
-            let run_time = process.run_time();
-
-            Process {
-                pid,
-                name,
-                memory,
-                cpu_usage,
-                run_time,
-            }
-        }).collect()
+    pub fn generate(sys: &sysinfo::System) -> Vec<Self> {
+        sys.processes()
+            .iter()
+            .map(|(pid, process)| Process {
+                pid: pid.as_u32(),
+                name: process.name().to_string_lossy().into_owned(),
+                memory: process.memory(),
+                cpu_usage: process.cpu_usage(),
+                run_time: process.run_time(),
+            })
+            .collect()
     }
 }
 
@@ -80,7 +73,7 @@ pub struct Memory {
 }
 
 impl Memory {
-    pub fn generate(sys: &mut sysinfo::System) -> Self {
+    pub fn generate(sys: &sysinfo::System) -> Self {
         Self {
             used: sys.used_memory(),
             total: sys.total_memory(),
@@ -103,15 +96,19 @@ pub struct Cpu {
 }
 
 impl Cpu {
-    pub fn generate(sys: &mut sysinfo::System) -> Self {
-        Self{
+    pub fn generate(sys: &sysinfo::System) -> Self {
+        Self {
             cpu_usage: sys.global_cpu_usage(),
-            cores: sys.cpus().iter().map(|cpu| CoreMetrics{
-                name: cpu.name().into(),
-                brand: cpu.brand().into(),
-                usage: cpu.cpu_usage(),
-                frequency: cpu.frequency(),
-            }).collect()
+            cores: sys
+                .cpus()
+                .iter()
+                .map(|cpu| CoreMetrics {
+                    name: cpu.name().into(),
+                    brand: cpu.brand().into(),
+                    usage: cpu.cpu_usage(),
+                    frequency: cpu.frequency(),
+                })
+                .collect(),
         }
     }
 }
@@ -126,12 +123,15 @@ pub struct Disk {
 
 impl Disk {
     pub fn generate() -> Vec<Self> {
-        Disks::new_with_refreshed_list().iter().map(|disk| Disk {
-                name: disk.name().to_str().unwrap().to_string(),
+        Disks::new_with_refreshed_list()
+            .iter()
+            .map(|disk| Disk {
+                name: disk.name().to_string_lossy().into_owned(),
                 available_space: disk.available_space(),
                 total_space: disk.total_space(),
                 is_removable: disk.is_removable(),
-        }).collect()
+            })
+            .collect()
     }
 }
 
@@ -145,13 +145,13 @@ pub struct Summary {
 }
 
 impl Summary {
-    pub fn generate(sys: &mut sysinfo::System) -> Self {
+    pub fn generate(sys: &sysinfo::System) -> Self {
         Self {
             system: System::generate(),
             process: Process::generate(sys),
             memory: Memory::generate(sys),
             cpu: Cpu::generate(sys),
             disk: Disk::generate(),
-      }
+        }
     }
 }
