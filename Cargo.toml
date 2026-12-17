@@ -1,5 +1,5 @@
 [package]
-name = "Rust"
+name = "rust-systems-monitor"
 version = "0.1.0"
 edition = "2024"
 
@@ -11,6 +11,6 @@ sysinfo = "0.33.1"
 tokio = { version = "1.44.1", features = ["full"] }
 tokio-stream = "0.1.17"
 
-[[bin]]
-name = "Rust"
-path = "main.rs"
+[dev-dependencies]
+tower = { version = "0.5", features = ["util"] }
+http-body-util = "0.1"

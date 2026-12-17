@@ -1,6 +1,4 @@
-pub mod routes;
-pub mod metrics;
-use axum;
+use rust_systems_monitor::routes;
 
 #[tokio::main]
 async fn main() {
